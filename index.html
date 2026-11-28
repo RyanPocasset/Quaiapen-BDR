@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quaiapen BDR Habitat Map</title>
+<meta name="description" content="Quaiapen BDR, South Kingstown, Rhode Island: habitat map from 2022 lidar, 2026 leaf-off imagery and a November 2026 site visit.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* required styles */
+
+.leaflet-pane,
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-tile-container,
+.leaflet-pane > svg,
+.leaflet-pane > canvas,
+.leaflet-zoom-box,
+.leaflet-image-layer,
+.leaflet-layer {
+	position: absolute;
+	left: 0;
+	top: 0;
+	}
+.leaflet-container {
+	overflow: hidden;
+	}
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	-webkit-user-select: none;
+	   -moz-user-select: none;
+	        user-select: none;
+	  -webkit-user-drag: none;
+	}
+/* Prevents IE11 from highlighting tiles in blue */
+.leaflet-tile::selection {
+	background: transparent;
+}
+/* Safari renders non-retina tile on retina better with this, but Chrome is worse */
+.leaflet-safari .leaflet-tile {
+	image-rendering: -webkit-optimize-contrast;
+	}
+/* hack that prevents hw layers "stretching" when loading new tiles */
+.leaflet-safari .leaflet-tile-container {
+	width: 1600px;
+	height: 1600px;
+	-webkit-transform-origin: 0 0;
+	}
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	display: block;
+	}
+/* .leaflet-container svg: reset svg max-width decleration shipped in Joomla! (joomla.org) 3.x */
+/* .leaflet-container img: map is broken in FF if you have max-width: 100% on tiles */
+.leaflet-container .leaflet-overlay-pane svg {
+	max-width: none !important;
+	max-height: none !important;
+	}
+.leaflet-container .leaflet-marker-pane img,
+.leaflet-container .leaflet-shadow-pane img,
+.leaflet-container .leaflet-tile-pane img,
+.leaflet-container img.leaflet-image-layer,
+.leaflet-container .leaflet-tile {
+	max-width: none !important;
+	max-height: none !important;
+	width: auto;
+	padding: 0;
+	}
+
+.leaflet-container img.leaflet-tile {
+	/* See: https://bugs.chromium.org/p/chromium/issues/detail?id=600120 */
+	mix-blend-mode: plus-lighter;
+}
+
+.leaflet-container.leaflet-touch-zoom {
+	-ms-touch-action: pan-x pan-y;
+	touch-action: pan-x pan-y;
+	}
+.leaflet-container.leaflet-touch-drag {
+	-ms-touch-action: pinch-zoom;
+	/* Fallback for FF which doesn't support pinch-zoom */
+	touch-action: none;
+	touch-action: pinch-zoom;
+}
+.leaflet-container.leaflet-touch-drag.leaflet-touch-zoom {
+	-ms-touch-action: none;
+	touch-action: none;
+}
+.leaflet-container {
+	-webkit-tap-highlight-color: transparent;
+}
+.leaflet-container a {
+	-webkit-tap-highlight-color: rgba(51, 181, 229, 0.4);
+}
+.leaflet-tile {
+	filter: inherit;
+	visibility: hidden;
+	}
+.leaflet-tile-loaded {
+	visibility: inherit;
+	}
+.leaflet-zoom-box {
+	width: 0;
+	height: 0;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	z-index: 800;
+	}
+/* workaround for https://bugzilla.mozilla.org/show_bug.cgi?id=888319 */
+.leaflet-overlay-pane svg {
+	-moz-user-select: none;
+	}
+
+.leaflet-pane         { z-index: 400; }
+
+.leaflet-tile-pane    { z-index: 200; }
+.leaflet-overlay-pane { z-index: 400; }
+.leaflet-shadow-pane  { z-index: 500; }
+.leaflet-marker-pane  { z-index: 600; }
+.leaflet-tooltip-pane   { z-index: 650; }
+.leaflet-popup-pane   { z-index: 700; }
+
+.leaflet-map-pane canvas { z-index: 100; }
+.leaflet-map-pane svg    { z-index: 200; }
+
+.leaflet-vml-shape {
+	width: 1px;
+	height: 1px;
+	}
+.lvml {
+	behavior: url(#default#VML);
+	display: inline-block;
+	position: absolute;
+	}
+
+
+/* control positioning */
+
+.leaflet-control {
+	position: relative;
+	z-index: 800;
+	pointer-events: visiblePainted; /* IE 9-10 doesn't have auto */
+	pointer-events: auto;
+	}
+.leaflet-top,
+.leaflet-bottom {
+	position: absolute;
+	z-index: 1000;
+	pointer-events: none;
+	}
+.leaflet-top {
+	top: 0;
+	}
+.leaflet-right {
+	right: 0;
+	}
+.leaflet-bottom {
+	bottom: 0;
+	}
+.leaflet-left {
+	left: 0;
+	}
+.leaflet-control {
+	float: left;
+	clear: both;
+	}
+.leaflet-right .leaflet-control {
+	float: right;
+	}
+.leaflet-top .leaflet-control {
+	margin-top: 10px;
+	}
+.leaflet-bottom .leaflet-control {
+	margin-bottom: 10px;
+	}
+.leaflet-left .leaflet-control {
+	margin-left: 10px;
+	}
+.leaflet-right .leaflet-control {
+	margin-right: 10px;
+	}
+
+
+/* zoom and fade animations */
+
+.leaflet-fade-anim .leaflet-popup {
+	opacity: 0;
+	-webkit-transition: opacity 0.2s linear;
+	   -moz-transition: opacity 0.2s linear;
+	        transition: opacity 0.2s linear;
+	}
+.leaflet-fade-anim .leaflet-map-pane .leaflet-popup {
+	opacity: 1;
+	}
+.leaflet-zoom-animated {
+	-webkit-transform-origin: 0 0;
+	    -ms-transform-origin: 0 0;
+	        transform-origin: 0 0;
+	}
+svg.leaflet-zoom-animated {
+	will-change: transform;
+}
+
+.leaflet-zoom-anim .leaflet-zoom-animated {
+	-webkit-transition: -webkit-transform 0.25s cubic-bezier(0,0,0.25,1);
+	   -moz-transition:    -moz-transform 0.25s cubic-bezier(0,0,0.25,1);
+	        transition:         transform 0.25s cubic-bezier(0,0,0.25,1);
+	}
+.leaflet-zoom-anim .leaflet-tile,
+.leaflet-pan-anim .leaflet-tile {
+	-webkit-transition: none;
+	   -moz-transition: none;
+	        transition: none;
+	}
+
+.leaflet-zoom-anim .leaflet-zoom-hide {
+	visibility: hidden;
+	}
+
+
+/* cursors */
+
+.leaflet-interactive {
+	cursor: pointer;
+	}
+.leaflet-grab {
+	cursor: -webkit-grab;
+	cursor:    -moz-grab;
+	cursor:         grab;
+	}
+.leaflet-crosshair,
+.leaflet-crosshair .leaflet-interactive {
+	cursor: crosshair;
+	}
+.leaflet-popup-pane,
+.leaflet-control {
+	cursor: auto;
+	}
+.leaflet-dragging .leaflet-grab,
+.leaflet-dragging .leaflet-grab .leaflet-interactive,
+.leaflet-dragging .leaflet-marker-draggable {
+	cursor: move;
+	cursor: -webkit-grabbing;
+	cursor:    -moz-grabbing;
+	cursor:         grabbing;
+	}
+
+/* marker & overlays interactivity */
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-image-layer,
+.leaflet-pane > svg path,
+.leaflet-tile-container {
+	pointer-events: none;
+	}
+
+.leaflet-marker-icon.leaflet-interactive,
+.leaflet-image-layer.leaflet-interactive,
+.leaflet-pane > svg path.leaflet-interactive,
+svg.leaflet-image-layer.leaflet-interactive path {
+	pointer-events: visiblePainted; /* IE 9-10 doesn't have auto */
+	pointer-events: auto;
+	}
+
+/* visual tweaks */
+
+.leaflet-container {
+	background: #ddd;
+	outline-offset: 1px;
+	}
+.leaflet-container a {
+	color: #0078A8;
+	}
+.leaflet-zoom-box {
+	border: 2px dotted #38f;
+	background: rgba(255,255,255,0.5);
+	}
+
+
+/* general typography */
+.leaflet-container {
+	font-family: "Helvetica Neue", Arial, Helvetica, sans-serif;
+	font-size: 12px;
+	font-size: 0.75rem;
+	line-height: 1.5;
+	}
+
+
+/* general toolbar styles */
+
+.leaflet-bar {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.65);
+	border-radius: 4px;
+	}
+.leaflet-bar a {
+	background-color: #fff;
+	border-bottom: 1px solid #ccc;
+	width: 26px;
+	height: 26px;
+	line-height: 26px;
+	display: block;
+	text-align: center;
+	text-decoration: none;
+	color: black;
+	}
+.leaflet-bar a,
+.leaflet-control-layers-toggle {
+	background-position: 50% 50%;
+	background-repeat: no-repeat;
+	display: block;
+	}
+.leaflet-bar a:hover,
+.leaflet-bar a:focus {
+	background-color: #f4f4f4;
+	}
+.leaflet-bar a:first-child {
+	border-top-left-radius: 4px;
+	border-top-right-radius: 4px;
+	}
+.leaflet-bar a:last-child {
+	border-bottom-left-radius: 4px;
+	border-bottom-right-radius: 4px;
+	border-bottom: none;
+	}
+.leaflet-bar a.leaflet-disabled {
+	cursor: default;
+	background-color: #f4f4f4;
+	color: #bbb;
+	}
+
+.leaflet-touch .leaflet-bar a {
+	width: 30px;
+	height: 30px;
+	line-height: 30px;
+	}
+.leaflet-touch .leaflet-bar a:first-child {
+	border-top-left-radius: 2px;
+	border-top-right-radius: 2px;
+	}
+.leaflet-touch .leaflet-bar a:last-child {
+	border-bottom-left-radius: 2px;
+	border-bottom-right-radius: 2px;
+	}
+
+/* zoom control */
+
+.leaflet-control-zoom-in,
+.leaflet-control-zoom-out {
+	font: bold 18px 'Lucida Console', Monaco, monospace;
+	text-indent: 1px;
+	}
+
+.leaflet-touch .leaflet-control-zoom-in, .leaflet-touch .leaflet-control-zoom-out  {
+	font-size: 22px;
+	}
+
+
+/* layers control */
+
+.leaflet-control-layers {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.4);
+	background: #fff;
+	border-radius: 5px;
+	}
+.leaflet-control-layers-toggle {
+	background-image: url(images/layers.png);
+	width: 36px;
+	height: 36px;
+	}
+.leaflet-retina .leaflet-control-layers-toggle {
+	background-image: url(images/layers-2x.png);
+	background-size: 26px 26px;
+	}
+.leaflet-touch .leaflet-control-layers-toggle {
+	width: 44px;
+	height: 44px;
+	}
+.leaflet-control-layers .leaflet-control-layers-list,
+.leaflet-control-layers-expanded .leaflet-control-layers-toggle {
+	display: none;
+	}
+.leaflet-control-layers-expanded .leaflet-control-layers-list {
+	display: block;
+	position: relative;
+	}
+.leaflet-control-layers-expanded {
+	padding: 6px 10px 6px 6px;
+	color: #333;
+	background: #fff;
+	}
+.leaflet-control-layers-scrollbar {
+	overflow-y: scroll;
+	overflow-x: hidden;
+	padding-right: 5px;
+	}
+.leaflet-control-layers-selector {
+	margin-top: 2px;
+	position: relative;
+	top: 1px;
+	}
+.leaflet-control-layers label {
+	display: block;
+	font-size: 13px;
+	font-size: 1.08333em;
+	}
+.leaflet-control-layers-separator {
+	height: 0;
+	border-top: 1px solid #ddd;
+	margin: 5px -10px 5px -6px;
+	}
+
+/* Default icon URLs */
+.leaflet-default-icon-path { /* used only in path-guessing heuristic, see L.Icon.Default */
+	background-image: url(images/marker-icon.png);
+	}
+
+
+/* attribution and scale controls */
+
+.leaflet-container .leaflet-control-attribution {
+	background: #fff;
+	background: rgba(255, 255, 255, 0.8);
+	margin: 0;
+	}
+.leaflet-control-attribution,
+.leaflet-control-scale-line {
+	padding: 0 5px;
+	color: #333;
+	line-height: 1.4;
+	}
+.leaflet-control-attribution a {
+	text-decoration: none;
+	}
+.leaflet-control-attribution a:hover,
+.leaflet-control-attribution a:focus {
+	text-decoration: underline;
+	}
+.leaflet-attribution-flag {
+	display: inline !important;
+	vertical-align: baseline !important;
+	width: 1em;
+	height: 0.6669em;
+	}
+.leaflet-left .leaflet-control-scale {
+	margin-left: 5px;
+	}
+.leaflet-bottom .leaflet-control-scale {
+	margin-bottom: 5px;
+	}
+.leaflet-control-scale-line {
+	border: 2px solid #777;
+	border-top: none;
+	line-height: 1.1;
+	padding: 2px 5px 1px;
+	white-space: nowrap;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	background: rgba(255, 255, 255, 0.8);
+	text-shadow: 1px 1px #fff;
+	}
+.leaflet-control-scale-line:not(:first-child) {
+	border-top: 2px solid #777;
+	border-bottom: none;
+	margin-top: -2px;
+	}
+.leaflet-control-scale-line:not(:first-child):not(:last-child) {
+	border-bottom: 2px solid #777;
+	}
+
+.leaflet-touch .leaflet-control-attribution,
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	box-shadow: none;
+	}
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	border: 2px solid rgba(0,0,0,0.2);
+	background-clip: padding-box;
+	}
+
+
+/* popup */
+
+.leaflet-popup {
+	position: absolute;
+	text-align: center;
+	margin-bottom: 20px;
+	}
+.leaflet-popup-content-wrapper {
+	padding: 1px;
+	text-align: left;
+	border-radius: 12px;
+	}
+.leaflet-popup-content {
+	margin: 13px 24px 13px 20px;
+	line-height: 1.3;
+	font-size: 13px;
+	font-size: 1.08333em;
+	min-height: 1px;
+	}
+.leaflet-popup-content p {
+	margin: 17px 0;
+	margin: 1.3em 0;
+	}
+.leaflet-popup-tip-container {
+	width: 40px;
+	height: 20px;
+	position: absolute;
+	left: 50%;
+	margin-top: -1px;
+	margin-left: -20px;
+	overflow: hidden;
+	pointer-events: none;
+	}
+.leaflet-popup-tip {
+	width: 17px;
+	height: 17px;
+	padding: 1px;
+
+	margin: -10px auto 0;
+	pointer-events: auto;
+
+	-webkit-transform: rotate(45deg);
+	   -moz-transform: rotate(45deg);
+	    -ms-transform: rotate(45deg);
+	        transform: rotate(45deg);
+	}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+	background: white;
+	color: #333;
+	box-shadow: 0 3px 14px rgba(0,0,0,0.4);
+	}
+.leaflet-container a.leaflet-popup-close-button {
+	position: absolute;
+	top: 0;
+	right: 0;
+	border: none;
+	text-align: center;
+	width: 24px;
+	height: 24px;
+	font: 16px/24px Tahoma, Verdana, sans-serif;
+	color: #757575;
+	text-decoration: none;
+	background: transparent;
+	}
+.leaflet-container a.leaflet-popup-close-button:hover,
+.leaflet-container a.leaflet-popup-close-button:focus {
+	color: #585858;
+	}
+.leaflet-popup-scrolled {
+	overflow: auto;
+	}
+
+.leaflet-oldie .leaflet-popup-content-wrapper {
+	-ms-zoom: 1;
+	}
+.leaflet-oldie .leaflet-popup-tip {
+	width: 24px;
+	margin: 0 auto;
+
+	-ms-filter: "progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678)";
+	filter: progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678);
+	}
+
+.leaflet-oldie .leaflet-control-zoom,
+.leaflet-oldie .leaflet-control-layers,
+.leaflet-oldie .leaflet-popup-content-wrapper,
+.leaflet-oldie .leaflet-popup-tip {
+	border: 1px solid #999;
+	}
+
+
+/* div icon */
+
+.leaflet-div-icon {
+	background: #fff;
+	border: 1px solid #666;
+	}
+
+
+/* Tooltip */
+/* Base styles for the element that has a tooltip */
+.leaflet-tooltip {
+	position: absolute;
+	padding: 6px;
+	background-color: #fff;
+	border: 1px solid #fff;
+	border-radius: 3px;
+	color: #222;
+	white-space: nowrap;
+	-webkit-user-select: none;
+	-moz-user-select: none;
+	-ms-user-select: none;
+	user-select: none;
+	pointer-events: none;
+	box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+	}
+.leaflet-tooltip.leaflet-interactive {
+	cursor: pointer;
+	pointer-events: auto;
+	}
+.leaflet-tooltip-top:before,
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	position: absolute;
+	pointer-events: none;
+	border: 6px solid transparent;
+	background: transparent;
+	content: "";
+	}
+
+/* Directions */
+
+.leaflet-tooltip-bottom {
+	margin-top: 6px;
+}
+.leaflet-tooltip-top {
+	margin-top: -6px;
+}
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-top:before {
+	left: 50%;
+	margin-left: -6px;
+	}
+.leaflet-tooltip-top:before {
+	bottom: 0;
+	margin-bottom: -12px;
+	border-top-color: #fff;
+	}
+.leaflet-tooltip-bottom:before {
+	top: 0;
+	margin-top: -12px;
+	margin-left: -6px;
+	border-bottom-color: #fff;
+	}
+.leaflet-tooltip-left {
+	margin-left: -6px;
+}
+.leaflet-tooltip-right {
+	margin-left: 6px;
+}
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	top: 50%;
+	margin-top: -6px;
+	}
+.leaflet-tooltip-left:before {
+	right: 0;
+	margin-right: -12px;
+	border-left-color: #fff;
+	}
+.leaflet-tooltip-right:before {
+	left: 0;
+	margin-left: -12px;
+	border-right-color: #fff;
+	}
+
+/* Printing */
+
+@media print {
+	/* Prevent printers from removing background-images of controls. */
+	.leaflet-control {
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+		}
+	}
+
+</style>
+<style>
+:root {
+  /* Field-map plan: neutral sage paper, spruce ink, cedar-bark accent (the colour of the rubbed bark). Layout: scrolling side panel of findings beside a full-height map. */
+  --paper: #eef1ec; --panel: #fbfcfa; --ink: #18221d; --muted: #56635b; --line: #d3dad3;
+  --accent: #b5532c; --spruce: #24493a; --sgcn: #fff1b8; --sgcn-ink: #5c4a00; --ap: #dceaf5; --ap-ink: #1f4566; --off: #e7e9e6; --off-ink: #4d5650;
+  --display: "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif; --body: "Barlow", "Segoe UI", Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --paper: #0f1412; --panel: #151c18; --ink: #e3e9e4; --muted: #9aa79f; --line: #2a352f; --accent: #e0794d; --spruce: #8fc3a8;
+    --sgcn: #4a3f12; --sgcn-ink: #f5e3a0; --ap: #1d3448; --ap-ink: #cfe3f5; --off: #262e29; --off-ink: #b8c2bb; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --paper: #0f1412; --panel: #151c18; --ink: #e3e9e4; --muted: #9aa79f; --line: #2a352f; --accent: #e0794d; --spruce: #8fc3a8;
+  --sgcn: #4a3f12; --sgcn-ink: #f5e3a0; --ap: #1d3448; --ap-ink: #cfe3f5; --off: #262e29; --off-ink: #b8c2bb; color-scheme: dark; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 15px/1.45 var(--body); }
+.app { display: grid; grid-template-columns: minmax(330px, 410px) 1fr; height: 100%; }
+.panel { overflow-y: auto; background: var(--panel); border-right: 1px solid var(--line); padding: 18px 20px 28px; display: flex; flex-direction: column; gap: 18px; }
+#map { height: 100%; background: var(--paper); }
+h1, h2 { font-family: var(--display); text-wrap: balance; margin: 0; letter-spacing: 0.01em; }
+h1 { font-size: 30px; line-height: 1.05; font-weight: 700; color: var(--spruce); }
+h2 { font-size: 17px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+.eyebrow { font: 600 12px var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.meta { color: var(--muted); font-size: 13.5px; margin-top: 4px; }
+.facts { display: flex; flex-wrap: wrap; gap: 6px; }
+.fact { border: 1px solid var(--line); border-radius: 4px; padding: 3px 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.fact b { font-family: var(--display); font-size: 16px; }
+section { display: flex; flex-direction: column; gap: 8px; }
+.ctl { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; font-size: 14px; }
+.ctl label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.ctl .full { grid-column: 1 / -1; }
+.ctl input:focus-visible, .op input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.grp { font: 600 12px var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); grid-column: 1 / -1; margin-top: 6px; }
+.op { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.op input { flex: 1; accent-color: var(--accent); }
+.legend { font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+.legend .row { display: flex; align-items: center; gap: 8px; }
+.legend .ramp { height: 12px; border-radius: 2px; border: 1px solid var(--line); }
+.legend .ticks { display: flex; justify-content: space-between; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; border: 1px solid rgba(0,0,0,0.15); }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th { text-align: left; font: 600 12px var(--display); letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); padding: 4px 4px 4px 0; }
+td { border-bottom: 1px solid var(--line); padding: 5px 4px 5px 0; vertical-align: top; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.sub td { font-size: 12.5px; color: var(--muted); padding-top: 0; }
+.ev { color: var(--muted); font-size: 12.5px; }
+.pill { display: inline-block; border-radius: 10px; padding: 0 7px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.p-sgcn { background: var(--sgcn); color: var(--sgcn-ink); } .p-ap { background: var(--ap); color: var(--ap-ink); } .p-off { background: var(--off); color: var(--off-ink); }
+p { margin: 0; }
+.note { font-size: 13px; color: var(--muted); }
+a { color: var(--accent); }
+ul.src { margin: 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
+ul.ez { margin: 0; padding-left: 18px; font-size: 13.5px; display: flex; flex-direction: column; gap: 4px; }
+.readout { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; font: 12px var(--body); font-variant-numeric: tabular-nums; }
+.leaflet-container { font-family: var(--body); background: var(--paper); }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--ink); }
+.leaflet-popup-content { margin: 10px 12px; font-size: 13.5px; width: 250px; }
+.leaflet-popup-content img { width: 100%; border-radius: 3px; display: block; margin-bottom: 6px; }
+.leaflet-popup-content .t { font: 600 15px var(--display); margin-bottom: 2px; }
+.leaflet-popup-content .s { color: var(--muted); font-size: 12px; }
+.mk { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: #fff; font: 700 12px var(--display); border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.45); }
+.holly { width: 18px; height: 18px; border-radius: 3px; transform: rotate(45deg); background: #9b1c2e; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.45); }
+.leaflet-tooltip { font: 12px var(--body); }
+@media (max-width: 820px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: 440px auto; height: auto; }
+  #map { height: 440px; order: -1; }
+  .panel { border-right: 0; border-top: 1px solid var(--line); overflow: visible; }
+}
+@media (prefers-reduced-motion: reduce) { .leaflet-fade-anim .leaflet-popup, .leaflet-zoom-anim .leaflet-zoom-animated { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="panel">
+  <header>
+    <div class="eyebrow">South Kingstown, RI · Plat 5 Lot 1 · RIGIS parcel SK 5:1</div>
+    <h1>Quaiapen BDR Habitat Map</h1>
+    <p class="meta">Baseline documentation, RI Forest Legacy Program · site visit 17 Nov 2026 · Pocasset Pokanoket Land Trust</p>
+  </header>
+  <div class="facts">
+    <span class="fact"><b>41.3</b> ac</span>
+    <span class="fact"><b>87%</b> canopy</span>
+    <span class="fact"><b>60%</b> of canopy conifer</span>
+    <span class="fact"><b>51</b> conifers ≥ 30 m</span>
+    <span class="fact"><b>~17 m</b> American holly</span>
+    <span class="fact"><b>6</b> SGCN on the 2015 list</span>
+    <span class="fact"><b>3 + 1</b> 2025 SGCN + Assessment Priority</span>
+  </div>
+  <section>
+    <h2>Layers</h2>
+    <div class="ctl" role="group" aria-label="Map layers">
+      <div class="grp">Base</div>
+      <label><input type="radio" name="base" id="b-img" value="img" checked> Leaf-off imagery, Mar 2026</label>
+      <label><input type="radio" name="base" id="b-ter" value="terrain"> Bare-earth terrain</label>
+      <div class="grp">Overlay</div>
+      <label><input type="radio" name="ov" id="o-none" value="none"> None</label>
+      <label><input type="radio" name="ov" id="o-hydro" value="hydro" checked> Hydrology classes</label>
+      <label><input type="radio" name="ov" id="o-type" value="canopy_type"> Conifer vs deciduous</label>
+      <label><input type="radio" name="ov" id="o-under" value="understory"> Understory density</label>
+      <label><input type="radio" name="ov" id="o-chm" value="chm"> Canopy height</label>
+      <label><input type="radio" name="ov" id="o-bdi" value="bdi"> Basal density index</label>
+      <div class="grp">Features</div>
+      <label><input type="checkbox" id="f-sign" checked> Animal sign</label>
+      <label><input type="checkbox" id="f-tall" checked> Tall conifers</label>
+      <label><input type="checkbox" id="f-holly" checked> Tall holly</label>
+      <label id="l-photo"><input type="checkbox" id="f-photo"> Photo stations</label>
+      <label><input type="checkbox" id="f-nwi"> NWI wetlands</label>
+      <label><input type="checkbox" id="f-par" checked> Parcel line</label>
+    </div>
+    <div class="op"><label for="opacity">Overlay opacity</label><input type="range" id="opacity" min="0.2" max="1" step="0.05" value="0.75"></div>
+    <div class="legend" id="legend" aria-live="polite"></div>
+  </section>
+  <section>
+    <h2>SGCN recorded</h2>
+    <table><thead><tr><th>Species and evidence</th><th>RIWAP 2015</th><th>RIWAP 2025</th></tr></thead><tbody><tr><td><b>Sensitive species (withheld)</b><div class="ev">Record held in the baseline report; location and photos not shown</div></td><td><span class="pill p-sgcn">SGCN</span></td><td><span class="pill p-sgcn">SGCN</span></td></tr><tr><td><b>Bobcat</b><div class="ev">Scrape with claw rakes and scat · State Threatened</div></td><td><span class="pill p-sgcn">SGCN</span></td><td><span class="pill p-ap">Assessment Priority</span></td></tr><tr><td><b>Pileated Woodpecker</b><div class="ev">eBird checklist · State Concern</div></td><td><span class="pill p-sgcn">SGCN</span></td><td><span class="pill p-sgcn">SGCN</span></td></tr><tr><td><b>Purple Finch</b><div class="ev">eBird checklist (late fall)</div></td><td><span class="pill p-sgcn">SGCN</span></td><td><span class="pill p-sgcn">SGCN</span></td></tr><tr><td><b>Black Bear</b><div class="ev">Marking trees: rubbed and stripped cedar bark, torn hardwood bark</div></td><td><span class="pill p-sgcn">SGCN</span></td><td><span class="pill p-off">Removed</span></td></tr><tr><td><b>Hairy Woodpecker</b><div class="ev">eBird checklist</div></td><td><span class="pill p-sgcn">SGCN</span></td><td><span class="pill p-off">Removed</span></td></tr></tbody></table>
+    <p class="note">Also recorded: 11 more birds on the eBird list, coyote, red squirrel, eastern red-backed salamander and autumn meadowhawk (none with RIWAP status). 2025 status is from DEM's RIWAP database (read 18 Nov 2026); the 2025 plan was approved by USFWS on 24 Jun 2026. Removed: a 2015 SGCN dropped in 2025 because DEM found it not in need of conservation attention in Rhode Island. Assessment Priority: more information needed to set its status.</p>
+  </section>
+  <section>
+    <h2>Hydrology classes</h2>
+    <table><thead><tr><th>Class</th><th>Acres</th><th>Conifer</th><th>Shrub idx</th><th>≥ 30 m</th></tr></thead><tbody><tr><td><span class="sw" style="background:#7a428c"></span>Peat swamp</td>
+<td class="num">6.1</td><td class="num">69%</td><td class="num">0.77</td><td class="num">1</td></tr>
+<tr class="sub"><td colspan="5"><b>Atlantic White Cedar Swamp: White Cedar–Hardwood Swamp grading to White Cedar–Rhododendron Swamp (II.C.2.d).</b> Canopy: Atlantic white cedar ~60%; Red maple ~30%; Eastern white pine ~5%; Birch (gray/paper) ~5%. Shrub layer: Swamp deciduous shrubs (highbush blueberry type) 69%; Great rhododendron 31%.</td></tr><tr><td><span class="sw" style="background:#2e808c"></span>Swamp margin</td>
+<td class="num">6.0</td><td class="num">37%</td><td class="num">0.50</td><td class="num">4</td></tr>
+<tr class="sub"><td colspan="5"><b>Red Maple Swamp: Red Maple–Great Rhododendron (II.C.2.a(2)).</b> Canopy: Red maple ~60%; Eastern white pine ~35%; Birch (gray/paper) ~5%; Atlantic white cedar ~5%; American holly in the mid-story at the upland edge. Shrub layer: Great rhododendron 100%.</td></tr><tr><td><span class="sw" style="background:#80a05a"></span>Mesic upland</td>
+<td class="num">12.4</td><td class="num">78%</td><td class="num">0.39</td><td class="num">29</td></tr>
+<tr class="sub"><td colspan="5"><b>Mixed Oak/White Pine Forest, white pine dominated.</b> Canopy: Eastern white pine ~80%; Oaks (red/black/white) ~20%. Shrub layer: White pine regeneration 64%; Mountain laurel 19%; Japanese honeysuckle (non-native) 11% (disturbed clearing by the road only); Great rhododendron 3%; Upland deciduous shrub thicket (Vaccinium/Gaylussacia type) 3%.</td></tr><tr><td><span class="sw" style="background:#d6b260"></span>Dry outwash upland</td>
+<td class="num">16.8</td><td class="num">53%</td><td class="num">0.36</td><td class="num">17</td></tr>
+<tr class="sub"><td colspan="5"><b>Mixed Oak/White Pine Forest with scattered pitch pine.</b> Canopy: Eastern white pine ~50%; Oaks (red/black/white) ~25%; Red maple ~20%; Pitch pine ~5%; Deciduous (unidentified) ~5%. Shrub layer: Mountain laurel 31%; White pine regeneration 30%; Great rhododendron 13%; Fern/grass openings (bracken, hay-scented) 13%; Upland deciduous shrub thicket (Vaccinium/Gaylussacia type) 10%; American witch-hazel 3%.</td></tr></tbody></table>
+    <p class="note">Conifer = share of canopy in evergreen conifer crowns. Shrub idx = share of low lidar returns stopped by 0.5–3 m vegetation (0–1). ≥ 30 m = conifer crowns at least 30 m tall. Composition combines the lidar conifer split with photo-interpreted species weights.</p>
+  </section>
+  <section>
+    <h2>Habitat context</h2>
+    <p><b>Atlantic white cedar swamp</b>: about 6 acres of peat in the northwest read as cedar from the lidar crowns (not walked), and cedar swamp was photographed at the southwest corner, where the bear marking trees stand at the line. A RI Natural Heritage-tracked community and RIWAP Key Habitat, which the 2025 RIWAP ranks among the highest for biodiversity value and vulnerability.</p>
+    <p><b>Red maple–great rhododendron swamp</b> along the swamp margin, with a continuous rosebay understory and the tall holly at its upland edge.</p>
+    <p><b>Mixed oak/white pine forest</b> on the gravelly outwash uplands, white pine dominated with mountain laurel; key habitat for Purple Finch, with the loose, excessively drained sand that sand-nesting reptiles need.</p>
+    <p>The parcel lies inside a road-bounded block of about 1,379 acres of forest, wetland and brush, above the 500-acre core-forest size in the 2025 RIWAP's Conservation Opportunity Areas.</p>
+  </section>
+  <section>
+    <h2>What the easement protects</h2>
+    <ul class="ez"><li><b>Forest block and wildlife movement.</b> No subdivision, development, new roads or structures beyond what the stewardship plan allows; at least 75% kept forested; no conversion to non-forest use.</li><li><b>Swamp hydrology.</b> No draining, ditching, filling or dredging, and no change to water levels, flow or water quality.</li><li><b>Mature forest.</b> Timber harvest only under a Forest Stewardship Plan written by a professional forester and approved by the State Forester; the plan covers wildlife, wetlands, water quality and cultural values.</li><li><b>Sandy uplands.</b> No sand or gravel removal, excavation or change in topography; no ATVs, dirt bikes or snowmobiles.</li><li><b>Baseline.</b> This documentation is the agreed record of conditions that later monitoring is measured against.</li></ul>
+    <p class="note">Summarized from DEM's Forest Legacy deed template. The recorded deed and the approved stewardship plan govern.</p>
+  </section>
+  <section>
+    <h2>Reading the map</h2>
+    <p class="note">Overlays come from 2022 leaf-off lidar (USGS 3DEP, about 28 points per m²) and RIGIS imagery on a 1 m grid; the basal density index is an uncalibrated lidar index. Photo positions with poor GPS fixes are interpolated between good fixes; their popups give the uncertainty. One sensitive-species record and its photos are withheld, and photos with people in them are left out. The holly height is from the lidar crown, not a field measurement.</p>
+    <p class="note">GIS layers (WGS84 GeoJSON): <a href="data/parcel.geojson">parcel</a>, <a href="data/hydrology_classes.geojson">hydrology classes</a>, <a href="data/tall_conifers.geojson">tall conifers</a>, <a href="data/features.geojson">features</a>, <a href="data/nwi_wetlands.geojson">NWI wetlands</a><span id="ph-link">, <a href="data/photo_stations.geojson">photo stations</a></span>.</p>
+    <ul class="src">
+      <li><a href="https://dem.ri.gov/programs/bnatres/fishwild/swap/sgcncomm.pdf">RIWAP 2015 SGCN list</a></li>
+      <li><a href="https://dem.ri.gov/riwap-database">RIWAP database (2025 status)</a> · <a href="https://dem.ri.gov/riswap">2025 RI Wildlife Action Plan</a></li>
+      <li><a href="https://dem.ri.gov/sites/g/files/xkgbur861/files/2024-06/forest-legacy-deed-to-conservation-easement.pdf">RI Forest Legacy deed template</a> · <a href="https://dem.ri.gov/programs/forestry/forestlegacy/index.php">RI Forest Legacy Program</a></li>
+      <li><a href="https://rinhs.org/wp-content/uploads/2023/05/RI-Nat-Comms-MASTER.xlsx">RINHS natural communities list</a></li>
+      <li>RIGIS: tax parcels, NWI 2014, soils, land cover 2020, E-911 roads; imagery Mar 2026 and Apr 2020</li>
+    </ul>
+  </section>
+</aside>
+<div id="map" role="region" aria-label="Habitat map"></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+// ---- Settings: set showPhotoStations to false to drop the photo-station layer, its checkbox and its GeoJSON link.
+const CONFIG = { showPhotoStations: true };
+(function () {
+  const LEG = {
+    hydro: `<div class="row"><span class="sw" style="background:#7a428c"></span>Peat swamp (Freetown muck, NWI PFO4)</div><div class="row"><span class="sw" style="background:#2e808c"></span>Swamp margin (NWI PFO1/4E)</div><div class="row"><span class="sw" style="background:#80a05a"></span>Mesic upland (Enfield silt loam)</div><div class="row"><span class="sw" style="background:#d6b260"></span>Dry outwash upland (Hinckley gravelly sand)</div>`,
+    understory: `<div>Shrub-layer index, 0.5–3 m (lidar)</div><div class="ramp" style="background:linear-gradient(90deg,#f7efc8,#c4d68c,#66a868,#1e7060,#0c4046)"></div><div class="ticks"><span>0.1 sparse</span><span>0.45</span><span>0.85 dense</span></div>`,
+    chm: `<div>Canopy height (m)</div><div class="ramp" style="background:linear-gradient(90deg,#faf6de,#d6e4a0,#8cbe6e,#3c8c5a,#145046,#0a2832)"></div><div class="ticks"><span>2</span><span>10</span><span>18</span><span>26</span><span>34</span></div>`,
+    bdi: `<div>Basal density index (lidar, uncalibrated)</div><div class="ramp" style="background:linear-gradient(90deg,#faf0dc,#ecc48c,#cd8c50,#a0522d,#602a1e)"></div><div class="ticks"><span>0.20</span><span>0.475</span><span>0.75</span></div>`,
+    none: ``
+  };
+  LEG.canopy_type = `<div class="row"><span class="sw" style="background:#34804a"></span>Evergreen conifer crown (white pine, Atlantic white cedar, pitch pine)</div><div class="row"><span class="sw" style="background:#cdb080"></span>Deciduous crown (red maple, oaks, birch)</div><div class="note">Crowns from the lidar canopy model, classed by colour in the March 2026 leaf-off imagery.</div>`;
+  const FEAT = `<div class="row"><span class="mk" style="background:#b5532c;width:16px;height:16px;font-size:10px">B</span>Bear marking trees <span class="mk" style="background:#6b4b8a;width:16px;height:16px;font-size:10px">C</span>Bobcat scrape</div><div class="row"><span class="sw" style="background:#1f5a3a;border-radius:50%"></span>Conifer crown ≥ 30 m <span class="sw" style="background:#7fae8c;border-radius:50%"></span>28–30 m <span class="holly" style="display:inline-block;width:11px;height:11px;margin:0 4px"></span>Tall holly</div>`;
+  const S = 920, Wd = 720;
+  const map = L.map('map', { crs: L.CRS.Simple, minZoom: -1.5, maxZoom: 3, zoomSnap: 0.25, attributionControl: true });
+  const B = [[0, 0], [S, Wd]];
+  map.setMaxBounds([[-200, -200], [S + 200, Wd + 200]]);
+  map.attributionControl.setPrefix('Leaflet').addAttribution('USGS 3DEP lidar 2022 · RIGIS imagery, parcels, NWI, soils');
+  const bases = { img: L.imageOverlay('img/leafoff_2026.jpg', B, { alt: 'March 2026 leaf-off aerial imagery' }), terrain: L.imageOverlay('img/terrain.jpg', B, { alt: 'Bare-earth terrain from 2022 lidar' }) };
+  const ovs = { hydro: 'img/hydro.png', canopy_type: 'img/canopy_type.png', understory: 'img/understory.png', chm: 'img/chm.png', bdi: 'img/bdi.png' };
+  let base = bases.img.addTo(map), ov = null;
+  const opacity = document.getElementById('opacity');
+  function setBase(k) { map.removeLayer(base); base = bases[k].addTo(map); base.bringToBack(); }
+  function setOv(k) {
+    if (ov) map.removeLayer(ov); ov = null;
+    if (k !== 'none') { ov = L.imageOverlay(ovs[k], B, { opacity: +opacity.value, alt: k }).addTo(map); }
+    document.getElementById('legend').innerHTML = LEG[k] + FEAT;
+  }
+  document.querySelectorAll('input[name=base]').forEach(e => e.addEventListener('change', () => setBase(e.value)));
+  document.querySelectorAll('input[name=ov]').forEach(e => e.addEventListener('change', () => setOv(e.value)));
+  opacity.addEventListener('input', () => { if (ov) ov.setOpacity(+opacity.value); });
+  setOv('hydro');
+  // UTM zone 19N (NAD83) -> lat/lon for the cursor readout
+  function utm2ll(E, N) {
+    const a = 6378137, f = 1 / 298.257222101, k0 = 0.9996, e2 = f * (2 - f), ep2 = e2 / (1 - e2), x = E - 500000, lon0 = -69 * Math.PI / 180;
+    const mu = N / k0 / (a * (1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 ** 3 / 256));
+    const e1 = (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2));
+    const fp = mu + (3 * e1 / 2 - 27 * e1 ** 3 / 32) * Math.sin(2 * mu) + (21 * e1 * e1 / 16 - 55 * e1 ** 4 / 32) * Math.sin(4 * mu) + (151 * e1 ** 3 / 96) * Math.sin(6 * mu) + (1097 * e1 ** 4 / 512) * Math.sin(8 * mu);
+    const s = Math.sin(fp), c = Math.cos(fp), t = Math.tan(fp), C1 = ep2 * c * c, T1 = t * t, N1 = a / Math.sqrt(1 - e2 * s * s), R1 = a * (1 - e2) / Math.pow(1 - e2 * s * s, 1.5), D = x / (N1 * k0);
+    const lat = fp - (N1 * t / R1) * (D * D / 2 - (5 + 3 * T1 + 10 * C1 - 4 * C1 * C1 - 9 * ep2) * D ** 4 / 24 + (61 + 90 * T1 + 298 * C1 + 45 * T1 * T1 - 252 * ep2 - 3 * C1 * C1) * D ** 6 / 720);
+    const lon = lon0 + (D - (1 + 2 * T1 + C1) * D ** 3 / 6 + (5 - 2 * C1 + 28 * T1 - 3 * C1 * C1 + 8 * ep2 + 24 * T1 * T1) * D ** 5 / 120) / c;
+    return [lat * 180 / Math.PI, lon * 180 / Math.PI];
+  }
+  const ro = L.control({ position: 'bottomright' });
+  ro.onAdd = () => { const d = L.DomUtil.create('div', 'readout'); d.id = 'ro'; d.textContent = 'Move over the map for coordinates'; return d; };
+  ro.addTo(map);
+  L.control.scale({ imperial: true, metric: true, position: 'bottomleft' }).addTo(map);
+  fetch('data.json').then(r => r.json()).then(D => {
+    const [ox, oy] = D.origin;
+    map.on('mousemove', e => { const [la, lo] = utm2ll(ox + e.latlng.lng, oy + e.latlng.lat); document.getElementById('ro').textContent = la.toFixed(5) + '° N, ' + Math.abs(lo).toFixed(5) + '° W'; });
+    const acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#b5532c';
+    const par = L.layerGroup([].concat(D.parcel.map(r => L.polygon(r, { color: '#ffffff', weight: 6, opacity: 0.6, fill: false, interactive: false })),
+                                       D.parcel.map(r => L.polygon(r, { color: acc, weight: 2.5, fill: false }).bindTooltip('Quaiapen BDR · Plat 5 Lot 1 (RIGIS SK 5:1), 41.3 ac'))));
+    const nwi = L.layerGroup(D.nwi.map(w => L.polygon(w.ring, { color: '#2a8fa0', weight: 1.5, dashArray: '5 4', fillOpacity: 0.06 }).bindTooltip('NWI ' + w.code)));
+    D.roads.forEach(r => L.polyline(r.line, { color: '#e8e2d4', weight: 4, opacity: 0.9 }).bindTooltip(r.name).addTo(map));
+    D.walls.forEach(w => L.polyline(w, { color: '#cfc6b0', weight: 2, dashArray: '2 3' }).bindTooltip('Stone wall (RIGIS)').addTo(map));
+    const tall = L.layerGroup(D.tall.filter(t => t.inp).map(t => L.circleMarker(t.p, { radius: t.h >= 30 ? 5 : 3.5, color: '#ffffff', weight: 1, fillColor: t.h >= 30 ? '#1f5a3a' : '#7fae8c', fillOpacity: 0.95 }).bindTooltip('Conifer crown ' + t.h.toFixed(1) + ' m')));
+    const hol = L.marker(D.holly.p, { icon: L.divIcon({ className: '', html: '<div class="holly"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }), keyboard: true, title: 'Tall American holly' })
+      .bindPopup('<img src="thumbs/5080.jpg" alt="Looking up into the holly crown"><div class="t">Tall American holly</div><div>Lidar crown about 17 m tall (crown from about 5 m), sub-canopy under red maple at the swamp-margin edge. Photo IMG_5080.</div><div class="s">Height from lidar, not measured in the field.</div>');
+    const COL = { bear: ['#b5532c', 'B'], bobcat: ['#6b4b8a', 'C'], coyote: ['#7a6a3a', 'Y'], bone: ['#8a8a80', 'b'], dump: ['#5c6670', 'D'] };
+    const sign = L.layerGroup(D.sign.map(s => {
+      const [c, t] = COL[s.kind];
+      const more = (s.more || []).map(m => '<img src="' + m + '" alt="">').join('');
+      return L.marker(s.p, { icon: L.divIcon({ className: '', html: '<div class="mk" style="background:' + c + '">' + t + '</div>', iconSize: [22, 22], iconAnchor: [11, 11] }), title: s.title })
+        .bindPopup('<img src="' + s.img + '" alt=""><div class="t">' + s.title + '</div><div>' + s.txt + '</div>' + more, { maxHeight: 460 });
+    }));
+    const ph = L.layerGroup(D.photos.map(p => L.circleMarker(p.p, { radius: 5, color: '#18221d', weight: 1.5, dashArray: p.gps ? null : '2 2', fillColor: '#ffffff', fillOpacity: 0.9 })
+      .bindPopup('<img loading="lazy" src="' + p.thumb + '" alt=""><div class="t">' + p.file + '</div><div>' + p.txt + '</div><div class="s">' + p.cat + ' · ' + p.t + ' EST · ' + (p.gps ? 'GPS' : 'interpolated') + ' ±' + p.unc + ' m</div>')));
+    const L_ = { 'f-sign': sign, 'f-tall': tall, 'f-holly': hol, 'f-photo': ph, 'f-nwi': nwi, 'f-par': par };
+    if (!CONFIG.showPhotoStations) {
+      delete L_['f-photo'];
+      ['l-photo', 'ph-link'].forEach(id => { const el = document.getElementById(id); if (el) el.remove(); });
+    }
+    Object.entries(L_).forEach(([id, lay]) => {
+      const cb = document.getElementById(id);
+      if (cb.checked) lay.addTo(map);
+      cb.addEventListener('change', () => cb.checked ? lay.addTo(map) : map.removeLayer(lay));
+    });
+    const pb = L.latLngBounds(D.parcel.flat());
+    map.fitBounds(pb.pad(0.08));
+  }).catch(() => { document.getElementById('legend').insertAdjacentHTML('afterbegin', '<p class="note">The map data file did not load; reload the page to try again.</p>'); });
+  map.fitBounds([[150, 100], [800, 620]]);
+})();
+</script>
+</body>
+</html>
